@@ -698,6 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('input-right').value = rightItems.join('\n');
 
   renderTemplateBtns();
+  renderHistoryPanel();
   bindEvents();
   window.addEventListener('resize', () => Object.values(wheels).forEach(w => w.resize()));
 });
@@ -875,7 +876,21 @@ function renderWeightPanel() {
       <span class="weight-pct">${p.toFixed(1)}%</span>
     </div>`;
   }).join('');
-  document.getElementById('weight-rows').innerHTML = rows;
+  const rowsEl = document.getElementById('weight-rows');
+  rowsEl.innerHTML = rows;
+  rowsEl.classList.toggle('hidden', weightPanelCollapsed);
+}
+
+let weightPanelCollapsed = false;
+
+function toggleWeightPanel() {
+  weightPanelCollapsed = !weightPanelCollapsed;
+  const rows = document.getElementById('weight-rows');
+  const chevron = document.getElementById('weight-chevron');
+  const hint = document.getElementById('weight-hint-text');
+  if (rows) rows.classList.toggle('hidden', weightPanelCollapsed);
+  if (chevron) chevron.textContent = weightPanelCollapsed ? '▸' : '▾';
+  if (hint) hint.classList.toggle('hidden', weightPanelCollapsed);
 }
 
 // Update only values (no DOM rebuild) — used during boundary drag for smooth sync
@@ -1011,6 +1026,13 @@ function spinSingle() {
     btn.disabled = false;
     if (!winner) return;
     triggerConfetti();
+    saveHistory({
+      ts: Date.now(),
+      time: new Date().toLocaleString('zh-CN', { hour12: false }),
+      mode: 'single',
+      winner: winner.item,
+      task: null,
+    });
 
     const total = wheels.single.items.length;
     if (removeWinnerEnabled) {
@@ -1061,6 +1083,13 @@ function spinDual() {
     btn.querySelector('.spin-btn-inner').textContent = '同时旋转';
     btn.disabled = false;
     triggerConfetti();
+    saveHistory({
+      ts: Date.now(),
+      time: new Date().toLocaleString('zh-CN', { hour12: false }),
+      mode: 'dual',
+      winner: leftWinner ? leftWinner.item : '—',
+      task: w.item,
+    });
 
     const lt = wheels.left.items.length, rt = wheels.right.items.length;
     if (removeWinnerEnabled && leftWinner) {
@@ -1115,6 +1144,66 @@ function closeModal() {
     card.classList.remove('modal-card-exit');
     if (modal._afterClose) { modal._afterClose(); modal._afterClose = null; }
   }, 240);
+}
+
+// ===== HISTORY =====
+const HISTORY_KEY = 'wheelHistory';
+
+function _loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+}
+
+function saveHistory(entry) {
+  const hist = _loadHistory();
+  hist.unshift(entry);
+  if (hist.length > 100) hist.length = 100;
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch (e) {}
+  renderHistoryPanel();
+}
+
+function clearHistory() {
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  renderHistoryPanel();
+}
+
+function toggleHistory() {
+  const body = document.getElementById('history-body');
+  const chevron = document.getElementById('history-chevron');
+  if (!body) return;
+  const opening = body.classList.contains('hidden');
+  body.classList.toggle('hidden', !opening);
+  if (chevron) chevron.textContent = opening ? '▴' : '▾';
+  if (opening) renderHistoryPanel();
+}
+
+function renderHistoryPanel() {
+  const hist = _loadHistory();
+  const countEl = document.getElementById('history-count');
+  if (countEl) countEl.textContent = hist.length;
+
+  const body = document.getElementById('history-body');
+  if (!body || body.classList.contains('hidden')) return;
+
+  const list = document.getElementById('history-list');
+  if (!list) return;
+
+  if (!hist.length) {
+    list.innerHTML = '<p class="history-empty">暂无历史记录</p>';
+    return;
+  }
+
+  list.innerHTML = hist.map((e, i) => {
+    const modeIcon = e.mode === 'dual' ? '⚡' : '🎯';
+    const result = e.mode === 'dual'
+      ? `${esc(e.winner)} <span class="history-arrow">→</span> ${esc(e.task || '')}`
+      : esc(e.winner);
+    return `<div class="history-row">
+      <span class="history-index">${i + 1}</span>
+      <span class="history-mode">${modeIcon}</span>
+      <span class="history-result">${result}</span>
+      <span class="history-time">${esc(e.time)}</span>
+    </div>`;
+  }).join('');
 }
 
 // ===== CONFETTI =====

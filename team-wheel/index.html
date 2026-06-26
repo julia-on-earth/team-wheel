@@ -106,12 +106,15 @@
 
         <!-- Weight / Probability Panel -->
         <div id="weight-panel" class="input-panel-card hidden">
-          <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center justify-between weight-panel-header" onclick="toggleWeightPanel()">
             <div>
               <span class="panel-label">权重 / 概率</span>
-              <p class="weight-hint">拖拽转盘上的分割线可直接调节</p>
+              <p class="weight-hint" id="weight-hint-text">拖拽转盘上的分割线可直接调节</p>
             </div>
-            <button class="generate-btn" onclick="equalizeWeights()">一键平分</button>
+            <div class="flex items-center gap-2">
+              <button class="generate-btn" onclick="event.stopPropagation();equalizeWeights()">一键平分</button>
+              <span id="weight-chevron" class="weight-panel-chevron">▾</span>
+            </div>
           </div>
           <div id="weight-rows" class="mt-3"></div>
         </div>
@@ -190,6 +193,21 @@
     </div>
   </div>
 
+  <!-- History Panel -->
+  <div class="history-panel" id="history-panel-wrap">
+    <button class="history-toggle" onclick="toggleHistory()">
+      <span>📋 历史记录</span>
+      <span class="history-badge" id="history-count">0</span>
+      <span class="history-chevron" id="history-chevron">▾</span>
+    </button>
+    <div id="history-body" class="hidden">
+      <div id="history-list" class="history-list"></div>
+      <div class="history-footer">
+        <button class="history-clear-btn" onclick="clearHistory()">🗑 一键清空</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- Winner Modal -->
@@ -229,6 +247,6 @@
   </div>
 </div>
 
-<script src="script.js?v=3"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>
